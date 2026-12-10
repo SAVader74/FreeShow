@@ -90,6 +90,10 @@
     $: aspectRatio = currentStyle.aspectRatio || defaultAspectRatio
     $: maxLines = Number(currentStyle.lines || 0)
     $: metadata = currentStyle.metadata || {}
+    $: scrollingLyrics = currentStyle.scrollingLyrics || {}
+    function updateScrollingLyrics(key: string, value: any) {
+        updateStyle({ ...scrollingLyrics, [key]: value }, "scrollingLyrics")
+    }
     $: metadataDisplay = currentStyle.metadata?.display || "default"
     $: textTransitionData = transitionTypes.find((a) => a.id === currentStyle.transition?.text?.type)
 
@@ -206,6 +210,18 @@
 
 <!-- || activeLayers.includes("!metadata") -->
 <MaterialPopupButton id={styleId} label="meta.display_metadata" disabled={!activeLayers.includes("slide")} value={metadataDisplay} defaultValue="default" name={metadataDisplayLabel} popupId="metadata_display" icon="info" data={{ type: "style" }} on:change={(e) => updateStyle({ ...metadata, display: e.detail }, "metadata")} />
+
+<InputRow arrow={!!scrollingLyrics.enabled}>
+    <MaterialToggleSwitch label="settings.scrolling_lyrics" title="settings.scrolling_lyrics_tip" style="width: 100%;" disabled={!activeLayers.includes("slide")} checked={!!scrollingLyrics.enabled} defaultValue={false} on:change={(e) => updateScrollingLyrics("enabled", e.detail)} />
+
+    <div slot="menu">
+        <MaterialColorInput label="settings.color_when_active" value={scrollingLyrics.highlightColor || "#FFC840"} defaultValue="#FFC840" on:input={(e) => updateScrollingLyrics("highlightColor", e.detail)} />
+        <MaterialNumberInput label="settings.active_slide_position (%)" value={scrollingLyrics.position ?? 25} defaultValue={25} max={90} on:change={(e) => updateScrollingLyrics("position", e.detail)} />
+        <MaterialNumberInput label="settings.previous_slides_opacity (%)" value={scrollingLyrics.previousOpacity ?? 35} defaultValue={35} max={100} on:change={(e) => updateScrollingLyrics("previousOpacity", e.detail)} />
+        <MaterialNumberInput label="edit.font_size" placeholder={translateText("settings.font_size_from_slide")} value={scrollingLyrics.fontSize || 0} defaultValue={0} max={1000} hideWhenZero on:change={(e) => updateScrollingLyrics("fontSize", e.detail)} />
+        <MaterialToggleSwitch label="settings.show_group_names" checked={scrollingLyrics.groupLabels !== false} defaultValue={true} on:change={(e) => updateScrollingLyrics("groupLabels", e.detail)} />
+    </div>
+</InputRow>
 
 <!-- Overlays -->
 <!-- <Title label="preview.overlays" icon="overlays" /> -->

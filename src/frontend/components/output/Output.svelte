@@ -24,6 +24,7 @@
     import Overlays from "./layers/Overlays.svelte"
     import PdfOutput from "./layers/PdfOutput.svelte"
     import SceneMedia from "./layers/SceneMedia.svelte"
+    import ScrollingLyrics from "./layers/ScrollingLyrics.svelte"
     import SlideContent from "./layers/SlideContent.svelte"
     import RepaintTick from "./RepaintTick.svelte"
     import Window from "./Window.svelte"
@@ -356,6 +357,9 @@
     // remove PDF/PPT transition when background is outputted
     $: slideMediaTransition = !slide && backgroundData ? noTransition : transitions.media
 
+    // scrolling lyrics: show the whole song as a rolling lyric sheet (normal show slides only)
+    $: scrollingLyricsActive = !!currentStyle?.scrollingLyrics?.enabled && !!actualSlide?.id && !actualSlide?.type && actualSlide.id !== "temp" && actualSlide.id !== "tempText" && !!$showsCache[actualSlide.id]
+
     $: overlaysActive = !!((scene === null ? layers.includes("overlays") : true) && clonedOverlays)
     // $: effectsActive = !!(layers.includes("overlays") && effectIds.length)
 
@@ -448,6 +452,8 @@
                 <Window id={actualSlide?.screen?.id} class="media" style="width: 100%;height: 100%;" />
             {/if}
         </span>
+    {:else if actualSlide && scrollingLyricsActive}
+        <ScrollingLyrics {outputId} outSlide={actualSlide} {currentStyle} isClearing={isSlideClearing} />
     {:else if actualSlide && actualSlide?.type !== "pdf"}
         <SlideContent {outputId} outSlide={actualSlide} isClearing={isSlideClearing} slideData={actualSlideData} currentSlide={actualCurrentSlide} {currentStyle} {animationData} currentLineId={actualCurrentLineId} {lines} {ratio} {mirror} {preview} transition={actualTextTransition} transitionEnabled={!mirror || preview} styleIdOverride={styleIdOverride || sceneStyleId} refreshCounter={slideRemountCounter} />
 

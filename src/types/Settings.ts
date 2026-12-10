@@ -35,6 +35,17 @@ export interface Styles {
     templateScripture_3?: string
     templateScripture_4?: string
     metadata?: Metadata
+    scrollingLyrics?: ScrollingLyrics
+}
+
+// show the whole song as one continuous sheet that rolls up to the active slide
+export interface ScrollingLyrics {
+    enabled?: boolean
+    highlightColor?: string // color of the active slide text
+    position?: number // % from the top where the active slide is placed (default 25)
+    previousOpacity?: number // % opacity of slides already shown (default 35)
+    groupLabels?: boolean // show group names (Verse, Chorus...) between sections (default true)
+    fontSize?: number // override font size (0 = use slide/template size)
 }
 
 export interface Metadata {

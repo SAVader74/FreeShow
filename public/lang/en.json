@@ -1516,7 +1516,13 @@
         "auto": "Auto",
         "section_trigger_action": "Trigger action when navigating presentation to a section",
         "rss": "RSS",
-        "txt": "TXT"
+        "txt": "TXT",
+        "scrolling_lyrics": "Scrolling lyrics",
+        "scrolling_lyrics_tip": "Show the whole song as one lyric sheet that rolls up to the active slide",
+        "active_slide_position": "Active slide position",
+        "previous_slides_opacity": "Previous slides opacity",
+        "font_size_from_slide": "From slide",
+        "show_group_names": "Show group names"
     },
     "gpu": {
         "no_acceleration": "Graphics acceleration is unavailable",
