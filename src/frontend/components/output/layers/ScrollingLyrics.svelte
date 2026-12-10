@@ -7,7 +7,7 @@
     import { groups, showsCache } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { clone } from "../../helpers/array"
-    import { setTemplateStyle } from "../../helpers/output"
+    import { getOutputLines, setTemplateStyle } from "../../helpers/output"
     import { getGroupName } from "../../helpers/show"
     import { _show } from "../../helpers/shows"
 
@@ -16,7 +16,7 @@
     export let currentStyle: Styles
     export let isClearing = false
 
-    type Row = { align: string; text: { value: string; style: string }[] }
+    type Row = { align: string; lineIndex: number; text: { value: string; style: string }[] }
     type Block = { layoutIndex: number; label: string; rows: Row[] }
 
     $: settings = currentStyle?.scrollingLyrics || {}
@@ -25,6 +25,8 @@
     $: previousOpacity = (settings.previousOpacity ?? 35) / 100
     $: groupLabels = settings.groupLabels !== false
     $: fontSize = settings.fontSize || 0
+    $: scrollDuration = settings.scrollDuration ?? 1.2
+    $: backgroundDim = (settings.backgroundDim ?? 40) / 100
 
     $: showId = outSlide?.id || ""
     $: layoutId = outSlide?.layout || ""
@@ -60,9 +62,9 @@
             const rows: Row[] = []
             items.forEach((item) => {
                 if ((item.type || "text") !== "text" || !Array.isArray(item.lines)) return
-                item.lines.forEach((line) => {
+                item.lines.forEach((line, lineIndex) => {
                     const text = (line.text || []).filter((a) => a.value?.trim()).map((a) => ({ value: a.value, style: a.style || "" }))
-                    if (text.length) rows.push({ align: line.align || "", text })
+                    if (text.length) rows.push({ align: line.align || "", lineIndex, text })
                 })
             })
             if (!rows.length) return
@@ -94,6 +96,24 @@
         return active
     }
 
+    // active lines inside the active slide (when the style has "Max lines per textbox" set, each click moves through the lines)
+    let lineStart: number | null = null
+    let lineEnd: number | null = null
+    $: updateLineRange(outSlide, currentStyle?.lines)
+    function updateLineRange(slide: OutSlide, styleLines: number | undefined) {
+        const range = Number(styleLines || 0) ? getOutputLines(slide, styleLines) : { start: null, end: null }
+        lineStart = range.start ?? null
+        lineEnd = range.end ?? null
+    }
+    function getRowState(blockIndex: number, row: Row, active: number, start: number | null, end: number | null) {
+        if (blockIndex < active) return "previous"
+        if (blockIndex > active) return ""
+        if (start === null || end === null) return "active"
+        if (row.lineIndex < start) return "previous"
+        if (row.lineIndex < end) return "active"
+        return ""
+    }
+
     // SCROLLING
 
     let container: HTMLDivElement | undefined
@@ -102,7 +122,7 @@
     let animate = false
     let lastShowKey = ""
 
-    $: if (container && blocks && activeIndex !== undefined && position !== undefined && fontSize !== undefined) updateOffset()
+    $: if (container && blocks && activeIndex !== undefined && lineStart !== undefined && position !== undefined && fontSize !== undefined) updateOffset()
     async function updateOffset() {
         await tick()
         if (!container) return
@@ -112,9 +132,12 @@
         animate = showKey === lastShowKey
         lastShowKey = showKey
 
-        const elem = blockElems[Math.max(0, activeIndex)]
+        const blockElem = blockElems[Math.max(0, activeIndex)]
+        // follow the active lines within a slide, but keep the group name in view when starting a new slide
+        const firstActiveRow = lineStart ? blockElem?.querySelector<HTMLElement>(".row.active") : null
+        const elemTop = blockElem ? blockElem.offsetTop + (firstActiveRow ? firstActiveRow.offsetTop : 0) : 0
         const target = (container.clientHeight * position) / 100
-        offset = elem ? target - elem.offsetTop : target
+        offset = blockElem ? target - elemTop : target
     }
 
     // re-measure if the output resolution changes
@@ -126,16 +149,20 @@
     onDestroy(() => resizeObserver?.disconnect())
 </script>
 
-<div bind:this={container} class="scrollingLyrics" class:clearing={isClearing} class:customSize={!!fontSize} style="--highlight: {highlightColor};--previous: {previousOpacity};--fontSize: {fontSize}px;">
+<!-- darken the background so the lyrics stand out -->
+<div class="tint" class:clearing={isClearing} style="background-color: rgb(0 0 0 / {backgroundDim});"></div>
+
+<div bind:this={container} class="scrollingLyrics" class:clearing={isClearing} class:customSize={!!fontSize} style="--highlight: {highlightColor};--previous: {previousOpacity};--fontSize: {fontSize}px;--duration: {scrollDuration}s;">
     <div class="sheet" class:animate style="transform: translateY({offset}px);">
         {#each blocks as block, i (block.layoutIndex)}
-            <div bind:this={blockElems[i]} class="block" class:active={i === activeIndex} class:previous={i < activeIndex}>
+            <div bind:this={blockElems[i]} class="block">
                 {#if block.label}
                     <div class="label">{block.label}</div>
                 {/if}
 
                 {#each block.rows as row}
-                    <div class="row" style={row.align}>
+                    {@const state = getRowState(i, row, activeIndex, lineStart, lineEnd)}
+                    <div class="row" class:active={state === "active"} class:previous={state === "previous"} style={row.align}>
                         {#each row.text as text}
                             <span style={text.style}>{text.value}</span>
                         {/each}
@@ -157,8 +184,15 @@
 
         transition: opacity 0.4s ease;
     }
-    .scrollingLyrics.clearing {
+    .scrollingLyrics.clearing,
+    .tint.clearing {
         opacity: 0;
+    }
+
+    .tint {
+        position: absolute;
+        inset: 0;
+        transition: opacity 0.4s ease;
     }
 
     .sheet {
@@ -168,13 +202,13 @@
         width: 90%;
     }
     .sheet.animate {
-        transition: transform 0.7s cubic-bezier(0.45, 0, 0.25, 1);
+        transition: transform var(--duration) cubic-bezier(0.37, 0, 0.25, 1);
     }
 
-    .block {
+    .row {
         transition: opacity 0.4s ease;
     }
-    .block.previous {
+    .row.previous {
         opacity: var(--previous);
     }
 
@@ -202,7 +236,7 @@
     .row span {
         transition: color 0.3s ease;
     }
-    .block.active .row span {
+    .row.active span {
         color: var(--highlight) !important;
     }
 

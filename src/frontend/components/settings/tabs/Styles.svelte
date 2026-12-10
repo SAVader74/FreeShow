@@ -219,6 +219,8 @@
         <MaterialNumberInput label="settings.active_slide_position (%)" value={scrollingLyrics.position ?? 25} defaultValue={25} max={90} on:change={(e) => updateScrollingLyrics("position", e.detail)} />
         <MaterialNumberInput label="settings.previous_slides_opacity (%)" value={scrollingLyrics.previousOpacity ?? 35} defaultValue={35} max={100} on:change={(e) => updateScrollingLyrics("previousOpacity", e.detail)} />
         <MaterialNumberInput label="edit.font_size" placeholder={translateText("settings.font_size_from_slide")} value={scrollingLyrics.fontSize || 0} defaultValue={0} max={1000} hideWhenZero on:change={(e) => updateScrollingLyrics("fontSize", e.detail)} />
+        <MaterialNumberInput label="settings.scroll_duration (s)" value={scrollingLyrics.scrollDuration ?? 1.2} defaultValue={1.2} step={0.1} max={5} on:change={(e) => updateScrollingLyrics("scrollDuration", e.detail)} />
+        <MaterialNumberInput label="settings.background_dim (%)" value={scrollingLyrics.backgroundDim ?? 40} defaultValue={40} max={100} on:change={(e) => updateScrollingLyrics("backgroundDim", e.detail)} />
         <MaterialToggleSwitch label="settings.show_group_names" checked={scrollingLyrics.groupLabels !== false} defaultValue={true} on:change={(e) => updateScrollingLyrics("groupLabels", e.detail)} />
     </div>
 </InputRow>

@@ -46,6 +46,8 @@ export interface ScrollingLyrics {
     previousOpacity?: number // % opacity of slides already shown (default 35)
     groupLabels?: boolean // show group names (Verse, Chorus...) between sections (default true)
     fontSize?: number // override font size (0 = use slide/template size)
+    scrollDuration?: number // seconds the roll to the next lines takes (default 1.2)
+    backgroundDim?: number // % darkening over the background so the lyrics stand out (default 40)
 }
 
 export interface Metadata {

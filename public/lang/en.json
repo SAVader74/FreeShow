@@ -1522,7 +1522,9 @@
         "active_slide_position": "Active slide position",
         "previous_slides_opacity": "Previous slides opacity",
         "font_size_from_slide": "From slide",
-        "show_group_names": "Show group names"
+        "show_group_names": "Show group names",
+        "scroll_duration": "Scroll duration",
+        "background_dim": "Background dim"
     },
     "gpu": {
         "no_acceleration": "Graphics acceleration is unavailable",
