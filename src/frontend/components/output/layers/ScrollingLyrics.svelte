@@ -7,7 +7,7 @@
     import { groups, showsCache } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { clone } from "../../helpers/array"
-    import { getOutputLines, setTemplateStyle } from "../../helpers/output"
+    import { setTemplateStyle } from "../../helpers/output"
     import { getGroupName } from "../../helpers/show"
     import { _show } from "../../helpers/shows"
 
@@ -101,9 +101,17 @@
     let lineEnd: number | null = null
     $: updateLineRange(outSlide, currentStyle?.lines)
     function updateLineRange(slide: OutSlide, styleLines: number | undefined) {
-        const range = Number(styleLines || 0) ? getOutputLines(slide, styleLines) : { start: null, end: null }
-        lineStart = range.start ?? null
-        lineEnd = range.end ?? null
+        // only use this output's own line position (other outputs update a moment later, which made the sheet overshoot)
+        const linesPerStep = Number(styleLines || 0)
+        if (!linesPerStep) {
+            lineStart = null
+            lineEnd = null
+            return
+        }
+
+        const start = linesPerStep * Math.floor((slide?.line || 0) / linesPerStep)
+        lineStart = start
+        lineEnd = start + linesPerStep
     }
     function getRowState(blockIndex: number, row: Row, active: number, start: number | null, end: number | null) {
         if (blockIndex < active) return "previous"
@@ -135,7 +143,8 @@
         const blockElem = blockElems[Math.max(0, activeIndex)]
         // follow the active lines within a slide, but keep the group name in view when starting a new slide
         const firstActiveRow = lineStart ? blockElem?.querySelector<HTMLElement>(".row.active") : null
-        const elemTop = blockElem ? blockElem.offsetTop + (firstActiveRow ? firstActiveRow.offsetTop : 0) : 0
+        // (both offsets are measured from the top of the sheet)
+        const elemTop = firstActiveRow ? firstActiveRow.offsetTop : blockElem?.offsetTop || 0
         const target = (container.clientHeight * position) / 100
         offset = blockElem ? target - elemTop : target
     }
